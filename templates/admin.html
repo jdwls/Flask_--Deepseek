@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教师端 - AI问答系统管理控制台</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-simple.css') }}">
+    <style>
+        /* Font Awesome 图标的内联替代方案 */
+        .fas {
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+        }
+        
+        .fa-robot:before { content: "🤖"; }
+        .fa-graduation-cap:before { content: "🎓"; }
+        .fa-user-tie:before { content: "👔"; }
+        .fa-chart-line:before { content: "📈"; }
+        .fa-sync-alt:before { content: "🔄"; }
+        .fa-cog:before { content: "⚙️"; }
+        .fa-chart-pie:before { content: "📊"; }
+        .fa-save:before { content: "💾"; }
+        .fa-edit:before { content: "✏️"; }
+        .fa-redo:before { content: "↻"; }
+        .fa-history:before { content: "📜"; }
+        .fa-search:before { content: "🔍"; }
+        .fa-download:before { content: "📥"; }
+        .fa-arrow-down:before { content: "⬇️"; }
+        .fa-times:before { content: "✕"; }
+        .fa-inbox:before { content: "📥"; }
+        .fa-eye:before { content: "👁️"; }
+        .fa-eye-slash:before { content: "👁️‍🗨️"; }
+        .fa-info-circle:before { content: "ℹ️"; }
+    </style>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --light-color: #f8fafc;
+            --dark-color: #1e293b;
+            --border-color: #e2e8f0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            color: #334155;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .card-header {
+            background-color: white;
+            border-bottom: 2px solid var(--border-color);
+            font-weight: 600;
+            padding: 1.25rem 1.5rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            transform: translateY(-1px);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success-color), #34d399);
+            border: none;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning-color), #fbbf24);
+            border: none;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger-color), #f87171);
+            border: none;
+        }
+        
+        .form-control, .form-select {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .quota-card {
+            background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .log-item {
+            border-left: 3px solid var(--primary-color);
+            padding-left: 1rem;
+            margin-bottom: 1rem;
+            background-color: white;
+            padding: 1rem;
+            border-radius: 8px;
+        }
+        
+        .log-question {
+            font-weight: 500;
+            color: var(--dark-color);
+        }
+        
+        .log-answer {
+            color: #64748b;
+            margin-top: 0.5rem;
+            background-color: #f8fafc;
+            padding: 0.75rem;
+            border-radius: 6px;
+            border-left: 2px solid var(--border-color);
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            color: #64748b;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .tab-content {
+            background-color: white;
+            border-radius: 0 0 12px 12px;
+            padding: 1.5rem;
+        }
+        
+        .nav-tabs .nav-link {
+            border: none;
+            color: #64748b;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            background-color: transparent;
+        }
+        
+        .search-box {
+            position: relative;
+        }
+        
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+        
+        .search-box input {
+            padding-left: 2.5rem;
+        }
+        
+        .timestamp {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        
+        .alert-custom {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .footer {
+            margin-top: 3rem;
+            padding: 1.5rem;
+            background-color: white;
+            border-top: 1px solid var(--border-color);
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/admin">
+                <i class="fas fa-robot me-2"></i>
+                AI问答系统 - 教师管理控制台
+            </a>
+            <div class="d-flex align-items-center">
+                <a href="/" class="btn btn-outline-light btn-sm me-2">
+                    <i class="fas fa-graduation-cap me-1"></i> 学生端
+                </a>
+                <a href="/admin/logout" class="btn btn-outline-light btn-sm me-2">
+                    <i class="fas fa-sign-out-alt me-1"></i> 登出
+                </a>
+                <span class="text-light me-3">
+                    <i class="fas fa-user-tie me-1"></i> 教师模式
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- 左侧配置区域 -->
+            <div class="col-lg-4">
+                <!-- 系统状态卡片 -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-chart-line me-2"></i> 系统状态</span>
+                        <button class="btn btn-sm btn-outline-primary" onclick="refreshStats()">
+                            <i class="fas fa-sync-alt"></i> 刷新
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center" id="stats-container">
+                            <!-- 统计信息将通过JS动态加载 -->
+                            <div class="col-6 mb-3">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="total-quota">0</div>
+                                    <div class="stat-label">总配额</div>
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="remaining-quota">0</div>
+                                    <div class="stat-label">剩余次数</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="used-quota">0</div>
+                                    <div class="stat-label">已使用</div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card">
+                                    <div class="stat-number" id="today-logs">0</div>
+                                    <div class="stat-label">今日提问</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI模型配置 -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <i class="fas fa-cog me-2"></i> AI模型配置
+                    </div>
+                    <div class="card-body">
+                        <form id="config-form">
+                            <div class="mb-3">
+                                <label for="api_url" class="form-label">API URL</label>
+                                <input type="url" class="form-control" id="api_url" 
+                                       placeholder="https://api.openai.com/v1/chat/completions" required>
+                                <div class="form-text">支持任意OpenAI兼容API接口</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="api_key" class="form-label">API密钥</label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="api_key" required>
+                                    <button class="btn btn-outline-secondary" type="button" id="toggle-api-key">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="form-text">用于鉴权的API密钥</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="model_name" class="form-label">模型名称</label>
+                                <input type="text" class="form-control" id="model_name" 
+                                       placeholder="gpt-3.5-turbo" required>
+                                <div class="form-text">如：gpt-4o-mini, deepseek-chat, claude-3-haiku等</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="temperature" class="form-label">温度 (0-1)</label>
+                                <input type="range" class="form-range" id="temperature" min="0" max="1" step="0.1">
+                                <div class="d-flex justify-content-between">
+                                    <small>精确 (0)</small>
+                                    <small id="temp-value">0.7</small>
+                                    <small>创意 (1)</small>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-1"></i> 保存配置
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 配额管理 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-pie me-2"></i> 请求次数配额
+                    </div>
+                    <div class="card-body">
+                        <form id="quota-form">
+                            <div class="mb-3">
+                                <label for="total_quota" class="form-label">总请求次数</label>
+                                <input type="number" class="form-control" id="total_quota" min="1" required>
+                                <div class="form-text">班级可用的总提问次数</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="reset_remaining">
+                                    <label class="form-check-label" for="reset_remaining">
+                                        同时重置剩余次数为总额度
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-edit me-1"></i> 更新总额度
+                                </button>
+                                <button type="button" class="btn btn-warning" onclick="resetRemainingQuota()">
+                                    <i class="fas fa-redo me-1"></i> 重置剩余次数
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧日志区域 -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs">
+                            <li class="nav-item">
+                                <a class="nav-link active" data-bs-toggle="tab" href="#logs-tab">
+                                    <i class="fas fa-history me-1"></i> 提问日志
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" data-bs-toggle="tab" href="#search-tab">
+                                    <i class="fas fa-search me-1"></i> 搜索日志
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <div class="tab-content">
+                        <!-- 日志列表标签页 -->
+                        <div class="tab-pane fade show active" id="logs-tab">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0">最近提问记录</h5>
+                                <div>
+                                    <button class="btn btn-sm btn-outline-primary me-2" onclick="refreshLogs()">
+                                        <i class="fas fa-sync-alt"></i> 刷新
+                                    </button>
+                                    <a href="/api/logs/export" class="btn btn-sm btn-success">
+                                        <i class="fas fa-download me-1"></i> 导出CSV
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <div class="search-box mb-3">
+                                <i class="fas fa-search"></i>
+                                <input type="text" class="form-control" id="log-search" 
+                                       placeholder="搜索问题或回答内容...">
+                            </div>
+                            
+                            <div id="logs-container">
+                                <!-- 日志将通过JS动态加载 -->
+                                <div class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">加载中...</span>
+                                    </div>
+                                    <p class="mt-3 text-muted">正在加载日志...</p>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-3">
+                                <button class="btn btn-outline-primary" id="load-more-btn" style="display: none;">
+                                    <i class="fas fa-arrow-down me-1"></i> 加载更多
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 搜索标签页 -->
+                        <div class="tab-pane fade" id="search-tab">
+                            <div class="mb-4">
+                                <h5 class="mb-3">高级搜索</h5>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="search-keyword" class="form-label">关键词</label>
+                                        <input type="text" class="form-control" id="search-keyword" 
+                                               placeholder="输入要搜索的关键词">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="search-date-from" class="form-label">开始日期</label>
+                                        <input type="date" class="form-control" id="search-date-from">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label for="search-date-to" class="form-label">结束日期</label>
+                                        <input type="date" class="form-control" id="search-date-to">
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <button class="btn btn-primary" onclick="performSearch()">
+                                        <i class="fas fa-search me-1"></i> 搜索
+                                    </button>
+                                    <button class="btn btn-outline-secondary ms-2" onclick="clearSearch()">
+                                        <i class="fas fa-times me-1"></i> 清空
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="search-results">
+                                <div class="text-center py-5 text-muted">
+                                    <i class="fas fa-search fa-2x mb-3"></i>
+                                    <p>输入搜索条件并点击"搜索"按钮查看结果</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <div class="footer">
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-0">
+                        <i class="fas fa-info-circle me-1"></i>
+                        AI问答系统 - 教师管理控制台 v1.0
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0">
+                        最后更新: <span id="config-updated-at">--</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自定义JS -->
+    <script>
+        // 简单的标签页切换功能
+        function initTabs() {
+            const tabLinks = document.querySelectorAll('.nav-tabs .nav-link');
+            const tabPanes = document.querySelectorAll('.tab-content .tab-pane');
+            
+            tabLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // 移除所有active类
+                    tabLinks.forEach(l => l.classList.remove('active'));
+                    tabPanes.forEach(p => p.classList.remove('active', 'show'));
+                    
+                    // 添加active类到当前标签
+                    this.classList.add('active');
+                    const targetId = this.getAttribute('href').substring(1);
+                    const targetPane = document.getElementById(targetId);
+                    if (targetPane) {
+                        targetPane.classList.add('active', 'show');
+                    }
+                });
+            });
+        }
+        
+        // 简单的折叠功能
+        function initCollapse() {
+            // 这里可以添加折叠功能，如果需要的话
+        }
+        
+        // 简单的提示框关闭功能
+        function initAlerts() {
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('btn-close')) {
+                    const alert = e.target.closest('.alert');
+                    if (alert) {
+                        alert.style.opacity = '0';
+                        setTimeout(() => alert.remove(), 300);
+                    }
+                }
+            });
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initTabs();
+            initCollapse();
+            initAlerts();
+            
+            // 加载配置数据
+            loadConfig();
+            
+            // 加载统计信息
+            refreshStats();
+            
+            // 加载日志
+            refreshLogs();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 更新最后更新时间
+            updateLastUpdated();
+        });
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 配置表单提交
+            document.getElementById('config-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveConfig();
+            });
+            
+            // 配额表单提交
+            document.getElementById('quota-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                updateTotalQuota();
+            });
+            
+            // 温度滑块
+            const tempSlider = document.getElementById('temperature');
+            const tempValue = document.getElementById('temp-value');
+            tempSlider.addEventListener('input', function() {
+                tempValue.textContent = this.value;
+            });
+            
+            // 显示/隐藏API密钥
+            document.getElementById('toggle-api-key').addEventListener('click', function() {
+                const apiKeyInput = document.getElementById('api_key');
+                const icon = this.querySelector('i');
+                if (apiKeyInput.type === 'password') {
+                    apiKeyInput.type = 'text';
+                    icon.className = 'fas fa-eye-slash';
+                } else {
+                    apiKeyInput.type = 'password';
+                    icon.className = 'fas fa-eye';
+                }
+            });
+            
+            // 日志搜索
+            document.getElementById('log-search').addEventListener('input', function() {
+                filterLogs(this.value);
+            });
+            
+            // 加载更多按钮
+            document.getElementById('load-more-btn').addEventListener('click', function() {
+                displayedLogs += 10;
+                renderLogs();
+            });
+        }
+        
+        // 全局变量
+        let allLogs = [];
+        let displayedLogs = 10;
+        
+        // 加载配置数据
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                const config = await response.json();
+                
+                // 填充表单
+                document.getElementById('api_url').value = config.api_url || '';
+                document.getElementById('api_key').value = config.api_key || '';
+                document.getElementById('model_name').value = config.model_name || 'gpt-3.5-turbo';
+                document.getElementById('temperature').value = config.temperature || 0.7;
+                document.getElementById('temp-value').textContent = config.temperature || 0.7;
+                document.getElementById('total_quota').value = config.total_quota || 1000;
+                
+                // 更新最后更新时间
+                document.getElementById('config-updated-at').textContent = 
+                    new Date(config.updated_at).toLocaleString('zh-CN');
+                    
+            } catch (error) {
+                console.error('加载配置失败:', error);
+                showAlert('加载配置失败，请刷新页面重试', 'danger');
+            }
+        }
+        
+        // 保存配置
+        async function saveConfig() {
+            const formData = {
+                api_url: document.getElementById('api_url').value,
+                api_key: document.getElementById('api_key').value,
+                model_name: document.getElementById('model_name').value,
+                temperature: parseFloat(document.getElementById('temperature').value)
+            };
+            
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                    showAlert('配置已成功保存', 'success');
+                    refreshStats(); // 刷新统计信息
+                    updateLastUpdated(); // 更新最后更新时间
+                } else {
+                    showAlert('保存失败: ' + (result.message || '未知错误'), 'danger');
+                }
+            } catch (error) {
+                console.error('保存配置失败:', error);
+                showAlert('保存配置失败，请检查网络连接', 'danger');
+            }
+        }
+        
+        // 更新总配额
+        async function updateTotalQuota() {
+            const totalQuota = parseInt(document.getElementById('total_quota').value);
+            const resetRemaining = document.getElementById('reset_remaining').checked;
+            
+            const formData = {
+                total_quota: totalQuota,
+                reset_remaining: resetRemaining
+            };
+            
+            try {
+                const response = await fetch('/api/config', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                    showAlert('配额已成功更新', 'success');
+                    refreshStats(); // 刷新统计信息
+                } else {
+                    showAlert('更新失败: ' + (result.message || '未知错误'), 'danger');
+                }
+            } catch (error) {
+                console.error('更新配额失败:', error);
+                showAlert('更新配额失败，请检查网络连接', 'danger');
+            }
+        }
+        
+        // 重置剩余配额
+        async function resetRemainingQuota() {
+            if (!confirm('确定要重置剩余次数吗？这将把剩余次数恢复为总次数。')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/quota/reset', {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                if (response.ok) {
+                    showAlert('剩余次数已成功重置', 'success');
+                    refreshStats(); // 刷新统计信息
+                } else {
+                    showAlert('重置失败: ' + (result.message || '未知错误'), 'danger');
+                }
+            } catch (error) {
+                console.error('重置配额失败:', error);
+                showAlert('重置配额失败，请检查网络连接', 'danger');
+            }
+        }
+        
+        // 刷新统计信息
+        async function refreshStats() {
+            try {
+                const response = await fetch('/api/stats');
+                const stats = await response.json();
+                
+                document.getElementById('total-quota').textContent = stats.total_quota;
+                document.getElementById('remaining-quota').textContent = stats.remaining_quota;
+                document.getElementById('used-quota').textContent = stats.used_quota;
+                document.getElementById('today-logs').textContent = stats.today_logs;
+                
+            } catch (error) {
+                console.error('加载统计信息失败:', error);
+                showAlert('加载统计信息失败', 'danger');
+            }
+        }
+        
+        // 刷新日志
+        async function refreshLogs() {
+            try {
+                const response = await fetch('/api/logs?limit=50');
+                allLogs = await response.json();
+                displayedLogs = 10;
+                renderLogs();
+            } catch (error) {
+                console.error('加载日志失败:', error);
+                showAlert('加载日志失败', 'danger');
+            }
+        }
+        
+        // 渲染日志
+        function renderLogs() {
+            const container = document.getElementById('logs-container');
+            const loadMoreBtn = document.getElementById('load-more-btn');
+            
+            if (allLogs.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-inbox fa-2x mb-3"></i>
+                        <p>暂无提问记录</p>
+                    </div>
+                `;
+                loadMoreBtn.style.display = 'none';
+                return;
+            }
+            
+            // 显示指定数量的日志
+            const logsToShow = allLogs.slice(0, displayedLogs);
+            
+            let html = '';
+            logsToShow.forEach(log => {
+                const time = new Date(log.timestamp).toLocaleString('zh-CN');
+                // 截断过长的回答
+                const answerPreview = log.answer.length > 200 ? 
+                    log.answer.substring(0, 200) + '...' : log.answer;
+                
+                html += `
+                    <div class="log-item">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="log-question">${escapeHtml(log.question)}</div>
+                            <div class="timestamp">${time}</div>
+                        </div>
+                        <div class="log-answer">${escapeHtml(answerPreview)}</div>
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-outline-primary" onclick="showFullAnswer(${log.id})">
+                                查看完整回答
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            
+            // 显示/隐藏"加载更多"按钮
+            if (displayedLogs < allLogs.length) {
+                loadMoreBtn.style.display = 'block';
+            } else {
+                loadMoreBtn.style.display = 'none';
+            }
+        }
+        
+        // 显示完整回答
+        function showFullAnswer(logId) {
+            const log = allLogs.find(l => l.id === logId);
+            if (log) {
+                // 移除现有的模态框
+                const existingModal = document.getElementById('answerModal');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+                
+                // 创建模态框
+                const modalHtml = `
+                    <div class="modal-overlay" id="answerModal" style="
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0,0,0,0.5);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        z-index: 9999;
+                    ">
+                        <div class="modal-content" style="
+                            background: white;
+                            border-radius: 12px;
+                            width: 90%;
+                            max-width: 800px;
+                            max-height: 80vh;
+                            overflow: auto;
+                            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+                        ">
+                            <div class="modal-header" style="
+                                padding: 1.5rem;
+                                border-bottom: 1px solid #e2e8f0;
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                            ">
+                                <h5 style="margin: 0; font-weight: 600;">完整回答</h5>
+                                <button type="button" onclick="closeModal()" style="
+                                    background: none;
+                                    border: none;
+                                    font-size: 1.5rem;
+                                    cursor: pointer;
+                                    color: #64748b;
+                                ">×</button>
+                            </div>
+                            <div class="modal-body" style="padding: 1.5rem;">
+                                <div class="mb-3">
+                                    <strong>问题：</strong>
+                                    <p style="margin: 0.5rem 0 1rem 0; color: #334155;">${escapeHtml(log.question)}</p>
+                                </div>
+                                <div>
+                                    <strong>回答：</strong>
+                                    <div class="answer-content" style="
+                                        margin: 0.5rem 0;
+                                        padding: 1rem;
+                                        background: #f8fafc;
+                                        border-radius: 8px;
+                                        border-left: 3px solid #2563eb;
+                                        max-height: 300px;
+                                        overflow-y: auto;
+                                        white-space: pre-wrap;
+                                        font-family: monospace;
+                                    ">${escapeHtml(log.answer)}</div>
+                                </div>
+                            </div>
+                            <div class="modal-footer" style="
+                                padding: 1rem 1.5rem;
+                                border-top: 1px solid #e2e8f0;
+                                text-align: right;
+                            ">
+                                <button type="button" onclick="closeModal()" style="
+                                    background: #64748b;
+                                    color: white;
+                                    border: none;
+                                    padding: 0.5rem 1rem;
+                                    border-radius: 6px;
+                                    cursor: pointer;
+                                ">关闭</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // 添加模态框到页面
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+            }
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            const modal = document.getElementById('answerModal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+        
+        // 点击模态框外部关闭
+        document.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                closeModal();
+            }
+        });
+        
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeModal();
+            }
+        });
+        
+        // 过滤日志
+        async function filterLogs(keyword) {
+            if (!keyword.trim()) {
+                refreshLogs();
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/logs?keyword=${encodeURIComponent(keyword)}&limit=50`);
+                const filteredLogs = await response.json();
+                
+                const container = document.getElementById('logs-container');
+                
+                if (filteredLogs.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-search fa-2x mb-3"></i>
+                            <p>未找到匹配的日志记录</p>
+                        </div>
+                    `;
+                    document.getElementById('load-more-btn').style.display = 'none';
+                    return;
+                }
+                
+                let html = '';
+                filteredLogs.forEach(log => {
+                    const time = new Date(log.timestamp).toLocaleString('zh-CN');
+                    const answerPreview = log.answer.length > 200 ? 
+                        log.answer.substring(0, 200) + '...' : log.answer;
+                    
+                    html += `
+                        <div class="log-item">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="log-question">${escapeHtml(log.question)}</div>
+                                <div class="timestamp">${time}</div>
+                            </div>
+                            <div class="log-answer">${escapeHtml(answerPreview)}</div>
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-primary" onclick="showFullAnswer(${log.id})">
+                                    查看完整回答
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+                document.getElementById('load-more-btn').style.display = 'none';
+                
+            } catch (error) {
+                console.error('搜索日志失败:', error);
+                showAlert('搜索日志失败', 'danger');
+            }
+        }
+        
+        // 执行高级搜索
+        async function performSearch() {
+            const keyword = document.getElementById('search-keyword').value;
+            const dateFrom = document.getElementById('search-date-from').value;
+            const dateTo = document.getElementById('search-date-to').value;
+            
+            try {
+                // 构建查询参数
+                const params = new URLSearchParams();
+                if (keyword.trim()) {
+                    params.append('keyword', keyword);
+                }
+                if (dateFrom) {
+                    params.append('date_from', dateFrom);
+                }
+                if (dateTo) {
+                    params.append('date_to', dateTo);
+                }
+                params.append('limit', 100);
+                
+                const response = await fetch(`/api/logs?${params.toString()}`);
+                const logs = await response.json();
+                
+                // 显示结果
+                const container = document.getElementById('search-results');
+                
+                if (logs.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-search fa-2x mb-3"></i>
+                            <p>未找到匹配的日志记录</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                let html = '<h6 class="mb-3">搜索结果 (' + logs.length + ' 条记录)</h6>';
+                logs.forEach(log => {
+                    const time = new Date(log.timestamp).toLocaleString('zh-CN');
+                    const answerPreview = log.answer.length > 200 ? 
+                        log.answer.substring(0, 200) + '...' : log.answer;
+                    
+                    html += `
+                        <div class="log-item mb-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="log-question">${escapeHtml(log.question)}</div>
+                                <div class="timestamp">${time}</div>
+                            </div>
+                            <div class="log-answer">${escapeHtml(answerPreview)}</div>
+                            <div class="mt-2">
+                                <button class="btn btn-sm btn-outline-primary" onclick="showFullAnswer(${log.id})">
+                                    查看完整回答
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                container.innerHTML = html;
+                
+            } catch (error) {
+                console.error('搜索失败:', error);
+                showAlert('搜索失败，请检查网络连接', 'danger');
+            }
+        }
+        
+        // 清空搜索
+        function clearSearch() {
+            document.getElementById('search-keyword').value = '';
+            document.getElementById('search-date-from').value = '';
+            document.getElementById('search-date-to').value = '';
+            document.getElementById('search-results').innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-search fa-2x mb-3"></i>
+                    <p>输入搜索条件并点击"搜索"按钮查看结果</p>
+                </div>
+            `;
+        }
+        
+        // 更新最后更新时间
+        function updateLastUpdated() {
+            const now = new Date();
+            document.getElementById('config-updated-at').textContent = 
+                now.toLocaleString('zh-CN');
+        }
+        
+        // 显示提示消息
+        function showAlert(message, type) {
+            // 移除现有的提示
+            const existingAlert = document.querySelector('.alert-custom');
+            if (existingAlert) {
+                existingAlert.remove();
+            }
+            
+            // 创建新的提示
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-custom alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // 添加到页面顶部
+            document.querySelector('.container-fluid').prepend(alert);
+            
+            // 5秒后自动消失
+            setTimeout(() => {
+                if (alert.parentNode) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+        
+        // HTML转义函数
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>

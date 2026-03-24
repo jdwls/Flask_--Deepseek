@@ -1,0 +1,10 @@
+{
+  "api_url": "https://api.deepseek.com/v1/chat/completions",
+  "api_key": "sk-79953652470542ad9a169c1cd19094ce",
+  "model_name": "deepseek-chat",
+  "temperature": 0.7,
+  "total_quota": 120,
+  "remaining_quota": 120,
+  "updated_at": "2026-03-23T22:05:09.793841",
+  "admin_password": "admin123"
+}

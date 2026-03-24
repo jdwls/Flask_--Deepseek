@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  ai-qa-system:
+    build: .
+    container_name: flask-ai-qa
+    ports:
+      - "7878:7878"
+    volumes:
+      - ./config.json:/app/config.json
+      - ./logs.json:/app/logs.json
+      - ./templates:/app/templates
+    environment:
+      - FLASK_APP=app.py
+      - FLASK_ENV=production
+    restart: unless-stopped
+    networks:
+      - ai-network
+
+networks:
+  ai-network:
+    driver: bridge

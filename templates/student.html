@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI问答助手 - 学生端</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap-simple.css') }}">
+    <style>
+        /* Font Awesome 图标的内联替代方案 */
+        .fas {
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+        }
+        
+        .fa-robot:before { content: "🤖"; }
+        .fa-user:before { content: "👤"; }
+        .fa-bolt:before { content: "⚡"; }
+        .fa-user-tie:before { content: "👔"; }
+        .fa-paper-plane:before { content: "✈️"; }
+        .fa-search:before { content: "🔍"; }
+        .fa-inbox:before { content: "📥"; }
+        
+        /* 简单的代码高亮样式 */
+        .hljs {
+            display: block;
+            overflow-x: auto;
+            padding: 1em;
+            background: #f6f8fa;
+            border-radius: 6px;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.9em;
+        }
+        
+        .hljs-keyword { color: #d73a49; }
+        .hljs-string { color: #032f62; }
+        .hljs-number { color: #005cc5; }
+        .hljs-comment { color: #6a737d; font-style: italic; }
+        .hljs-function { color: #6f42c1; }
+        .hljs-title { color: #24292e; }
+        .hljs-params { color: #24292e; }
+        .hljs-built_in { color: #e36209; }
+    </style>
+    <style>
+        :root {
+            --primary-color: #10a37f;
+            --secondary-color: #0d8b6c;
+            --light-bg: #f7f7f8;
+            --dark-bg: #343541;
+            --user-bg: #ffffff;
+            --assistant-bg: #f7f7f8;
+            --border-color: #e5e5e5;
+            --text-primary: #202123;
+            --text-secondary: #565869;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--light-bg);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background-color: white;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 600;
+            font-size: 1.25rem;
+            color: var(--primary-color);
+        }
+        
+        .logo i {
+            font-size: 1.5rem;
+        }
+        
+        .quota-info {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .quota-info.warning {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+        
+        .quota-info.danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        .message {
+            display: flex;
+            gap: 1rem;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .message.user {
+            flex-direction: row-reverse;
+        }
+        
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        
+        .avatar.user {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .avatar.assistant {
+            background-color: #ececf1;
+            color: var(--text-primary);
+        }
+        
+        .message-content {
+            flex: 1;
+            padding: 1rem 1.25rem;
+            border-radius: 12px;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+        
+        .message.user .message-content {
+            background-color: var(--user-bg);
+            border: 1px solid var(--border-color);
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.assistant .message-content {
+            background-color: var(--assistant-bg);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-content p {
+            margin: 0 0 0.75rem 0;
+        }
+        
+        .message-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .message-content pre {
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 6px;
+            padding: 1rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+        }
+        
+        .message-content code {
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 0.9em;
+            background-color: rgba(0, 0, 0, 0.05);
+            padding: 0.2em 0.4em;
+            border-radius: 3px;
+        }
+        
+        .message-content ul, .message-content ol {
+            margin: 0.75rem 0;
+            padding-left: 1.5rem;
+        }
+        
+        .message-content li {
+            margin-bottom: 0.25rem;
+        }
+        
+        .message-content blockquote {
+            border-left: 3px solid var(--primary-color);
+            margin: 0.75rem 0;
+            padding-left: 1rem;
+            color: var(--text-secondary);
+        }
+        
+        .input-container {
+            background-color: white;
+            border-top: 1px solid var(--border-color);
+            padding: 1.5rem;
+            box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.05);
+        }
+        
+        .input-wrapper {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        .input-area {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+        
+        textarea {
+            flex: 1;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            font-size: 1rem;
+            font-family: inherit;
+            line-height: 1.5;
+            resize: none;
+            min-height: 56px;
+            max-height: 200px;
+            transition: border-color 0.2s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(16, 163, 127, 0.1);
+        }
+        
+        textarea:disabled {
+            background-color: #f9f9f9;
+            cursor: not-allowed;
+        }
+        
+        .send-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .send-button:hover:not(:disabled) {
+            background-color: var(--secondary-color);
+        }
+        
+        .send-button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .input-hints {
+            display: flex;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+            flex-wrap: wrap;
+        }
+        
+        .hint-button {
+            background-color: var(--assistant-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .hint-button:hover {
+            background-color: #e5e5e5;
+        }
+        
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .typing-dots {
+            display: flex;
+            gap: 0.25rem;
+        }
+        
+        .typing-dots span {
+            width: 6px;
+            height: 6px;
+            background-color: var(--text-secondary);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+        
+        .welcome-message {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .welcome-message h3 {
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+        
+        .welcome-message p {
+            max-width: 600px;
+            margin: 0 auto 1.5rem;
+            line-height: 1.6;
+        }
+        
+        .admin-link {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .admin-link:hover {
+            color: var(--primary-color);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 4rem 1.5rem;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #ddd;
+        }
+        
+        /* 滚动条样式 */
+        .chat-messages::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .header {
+                padding: 0.75rem 1rem;
+            }
+            
+            .chat-messages {
+                padding: 1rem;
+            }
+            
+            .message {
+                gap: 0.75rem;
+            }
+            
+            .message-content {
+                padding: 0.75rem 1rem;
+                font-size: 0.95rem;
+            }
+            
+            .input-container {
+                padding: 1rem;
+            }
+            
+            .input-hints {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-robot"></i>
+                <span>AI问答助手</span>
+            </div>
+            
+            <div class="quota-info" id="quota-display">
+                <i class="fas fa-bolt"></i>
+                <span>剩余次数: <span id="remaining-count">{{ remaining_quota }}</span></span>
+            </div>
+            
+            <a href="/admin" class="admin-link" title="教师管理">
+                <i class="fas fa-user-tie"></i>
+                <span>教师端</span>
+            </a>
+        </div>
+        
+        <!-- 聊天消息区域 -->
+        <div class="chat-messages" id="chat-messages">
+            <!-- 欢迎消息 -->
+            <div class="welcome-message">
+                <h3>欢迎使用AI问答助手</h3>
+                <p>
+                    我是您的AI学习助手，可以回答各种问题、解释概念、帮助学习。<br>
+                    请在下方的输入框中输入您的问题，我会尽力为您解答。
+                </p>
+                <div class="input-hints">
+                    <button class="hint-button" onclick="insertHint('什么是人工智能？')">什么是人工智能？</button>
+                    <button class="hint-button" onclick="insertHint('解释一下牛顿第一定律')">解释牛顿第一定律</button>
+                    <button class="hint-button" onclick="insertHint('如何学习编程？')">如何学习编程？</button>
+                    <button class="hint-button" onclick="insertHint('写一个Python函数计算阶乘')">Python计算阶乘</button>
+                </div>
+            </div>
+            
+            <!-- 聊天消息将通过JS动态添加 -->
+        </div>
+        
+        <!-- 输入区域 -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <div class="input-area">
+                    <textarea 
+                        id="message-input" 
+                        placeholder="输入您的问题...（按Shift+Enter换行，Enter发送）" 
+                        rows="1"
+                        oninput="autoResize(this)"
+                        onkeydown="handleKeydown(event)"
+                    ></textarea>
+                    <button class="send-button" id="send-button" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <div class="input-hints">
+                    <button class="hint-button" onclick="insertHint('帮我写一个简单的HTML页面')">HTML示例</button>
+                    <button class="hint-button" onclick="insertHint('解释光合作用的过程')">光合作用</button>
+                    <button class="hint-button" onclick="insertHint('如何提高学习效率？')">学习效率</button>
+                    <button class="hint-button" onclick="insertHint('用JavaScript实现数组排序')">JS数组排序</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let conversationHistory = [];
+        let isProcessing = false;
+        let remainingQuota = {{ remaining_quota }};
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateQuotaDisplay();
+            loadConversationHistory();
+        });
+        
+        // 简单的Markdown解析器
+        function simpleMarkdown(text) {
+            // 转义HTML
+            let html = escapeHtml(text);
+            
+            // 标题
+            html = html.replace(/^### (.*$)/gm, '<h3>$1</h3>');
+            html = html.replace(/^## (.*$)/gm, '<h2>$1</h2>');
+            html = html.replace(/^# (.*$)/gm, '<h1>$1</h1>');
+            
+            // 粗体
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            html = html.replace(/__(.*?)__/g, '<strong>$1</strong>');
+            
+            // 斜体
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            html = html.replace(/_(.*?)_/g, '<em>$1</em>');
+            
+            // 代码块
+            html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, function(match, lang, code) {
+                const highlighted = simpleCodeHighlight(code, lang);
+                return `<pre><code class="hljs ${lang || ''}">${highlighted}</code></pre>`;
+            });
+            
+            // 行内代码
+            html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+            
+            // 链接
+            html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+            
+            // 引用
+            html = html.replace(/^> (.*$)/gm, '<blockquote>$1</blockquote>');
+            
+            // 无序列表
+            html = html.replace(/^\s*[-*+] (.*$)/gm, '<li>$1</li>');
+            html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+            
+            // 有序列表
+            html = html.replace(/^\s*\d+\. (.*$)/gm, '<li>$1</li>');
+            html = html.replace(/(<li>.*<\/li>)/s, '<ol>$1</ol>');
+            
+            // 换行
+            html = html.replace(/\n/g, '<br>');
+            
+            // 段落
+            html = html.replace(/<br><br>/g, '</p><p>');
+            html = '<p>' + html + '</p>';
+            
+            return html;
+        }
+        
+        // 简单的代码高亮
+        function simpleCodeHighlight(code, lang) {
+            // 移除首尾空白
+            code = code.trim();
+            
+            // 根据语言进行简单的高亮
+            let highlighted = escapeHtml(code);
+            
+            // 通用关键字高亮
+            const keywords = {
+                'python': ['def', 'class', 'import', 'from', 'as', 'if', 'else', 'elif', 'for', 'while', 'try', 'except', 'finally', 'with', 'return', 'yield', 'break', 'continue', 'pass', 'True', 'False', 'None', 'and', 'or', 'not', 'in', 'is'],
+                'javascript': ['function', 'class', 'import', 'export', 'from', 'as', 'if', 'else', 'for', 'while', 'try', 'catch', 'finally', 'return', 'yield', 'break', 'continue', 'const', 'let', 'var', 'true', 'false', 'null', 'undefined', 'new', 'this', 'typeof', 'instanceof'],
+                'java': ['public', 'private', 'protected', 'class', 'interface', 'extends', 'implements', 'static', 'final', 'void', 'int', 'String', 'boolean', 'if', 'else', 'for', 'while', 'try', 'catch', 'finally', 'return', 'new', 'this', 'null', 'true', 'false'],
+                'cpp': ['#include', 'using', 'namespace', 'std', 'int', 'float', 'double', 'char', 'bool', 'void', 'class', 'public', 'private', 'protected', 'if', 'else', 'for', 'while', 'return', 'new', 'delete', 'true', 'false', 'nullptr'],
+                'html': ['<!DOCTYPE', '<html', '<head', '<body', '<div', '<span', '<p', '<h1', '<h2', '<h3', '<a', '<img', '<script', '<style', '<link', 'class=', 'id=', 'href=', 'src='],
+                'css': ['@import', '@media', '@keyframes', 'color', 'background', 'font', 'margin', 'padding', 'border', 'width', 'height', 'display', 'position', 'float', 'clear']
+            };
+            
+            if (lang && keywords[lang.toLowerCase()]) {
+                const langKeywords = keywords[lang.toLowerCase()];
+                langKeywords.forEach(keyword => {
+                    const regex = new RegExp(`\\b(${keyword})\\b`, 'g');
+                    highlighted = highlighted.replace(regex, '<span class="hljs-keyword">$1</span>');
+                });
+            }
+            
+            // 字符串高亮
+            highlighted = highlighted.replace(/(["'])(?:(?=(\\?))\2.)*?\1/g, '<span class="hljs-string">$&</span>');
+            
+            // 数字高亮
+            highlighted = highlighted.replace(/\b(\d+\.?\d*)\b/g, '<span class="hljs-number">$1</span>');
+            
+            // 注释高亮
+            highlighted = highlighted.replace(/\/\/.*$/gm, '<span class="hljs-comment">$&</span>');
+            highlighted = highlighted.replace(/\/\*[\s\S]*?\*\//g, '<span class="hljs-comment">$&</span>');
+            highlighted = highlighted.replace(/#.*$/gm, '<span class="hljs-comment">$&</span>');
+            
+            return highlighted;
+        }
+        
+        // 更新配额显示
+        function updateQuotaDisplay() {
+            const quotaDisplay = document.getElementById('quota-display');
+            const remainingCount = document.getElementById('remaining-count');
+            const messageInput = document.getElementById('message-input');
+            const sendButton = document.getElementById('send-button');
+            
+            remainingCount.textContent = remainingQuota;
+            
+            // 根据剩余次数更新样式
+            quotaDisplay.className = 'quota-info';
+            if (remainingQuota <= 0) {
+                quotaDisplay.classList.add('danger');
+                messageInput.disabled = true;
+                messageInput.placeholder = '剩余次数不足，请联系教师增加额度';
+                sendButton.disabled = true;
+            } else if (remainingQuota <= 10) {
+                quotaDisplay.classList.add('warning');
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+            } else {
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+            }
+        }
+        
+        // 加载对话历史
+        function loadConversationHistory() {
+            const savedHistory = localStorage.getItem('ai_conversation_history');
+            if (savedHistory) {
+                try {
+                    conversationHistory = JSON.parse(savedHistory);
+                    renderConversation();
+                } catch (e) {
+                    console.error('加载对话历史失败:', e);
+                    conversationHistory = [];
+                }
+            }
+        }
+        
+        // 保存对话历史
+        function saveConversationHistory() {
+            localStorage.setItem('ai_conversation_history', JSON.stringify(conversationHistory));
+        }
+        
+        // 渲染对话
+        function renderConversation() {
+            const container = document.getElementById('chat-messages');
+            
+            // 清空容器，但保留欢迎消息
+            container.innerHTML = `
+                <div class="welcome-message">
+                    <h3>欢迎使用AI问答助手</h3>
+                    <p>
+                        我是您的AI学习助手，可以回答各种问题、解释概念、帮助学习。<br>
+                        请在下方的输入框中输入您的问题，我会尽力为您解答。
+                    </p>
+                    <div class="input-hints">
+                        <button class="hint-button" onclick="insertHint('什么是人工智能？')">什么是人工智能？</button>
+                        <button class="hint-button" onclick="insertHint('解释一下牛顿第一定律')">解释牛顿第一定律</button>
+                        <button class="hint-button" onclick="insertHint('如何学习编程？')">如何学习编程？</button>
+                        <button class="hint-button" onclick="insertHint('写一个Python函数计算阶乘')">Python计算阶乘</button>
+                    </div>
+                </div>
+            `;
+            
+            // 渲染历史消息
+            conversationHistory.forEach(msg => {
+                addMessageToUI(msg.role, msg.content, false);
+            });
+            
+            // 滚动到底部
+            scrollToBottom();
+        }
+        
+        // 添加消息到UI
+        function addMessageToUI(role, content, isNew = true) {
+            const container = document.getElementById('chat-messages');
+            
+            // 如果是新消息且是用户消息，移除欢迎消息
+            if (isNew && role === 'user') {
+                const welcomeMessage = container.querySelector('.welcome-message');
+                if (welcomeMessage) {
+                    welcomeMessage.remove();
+                }
+            }
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const avatarIcon = role === 'user' ? 'fas fa-user' : 'fas fa-robot';
+            const avatarClass = role === 'user' ? 'user' : 'assistant';
+            
+            // 处理AI回答的Markdown
+            let processedContent = content;
+            if (role === 'assistant') {
+                processedContent = simpleMarkdown(content);
+            } else {
+                processedContent = escapeHtml(content);
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="avatar ${avatarClass}">
+                    <i class="${avatarIcon}"></i>
+                </div>
+                <div class="message-content">${processedContent}</div>
+            `;
+            
+            container.appendChild(messageDiv);
+            
+            if (isNew) {
+                scrollToBottom();
+            }
+        }
+        
+        // 发送消息
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            if (isProcessing) return;
+            if (remainingQuota <= 0) {
+                alert('剩余次数不足，请联系教师增加额度');
+                return;
+            }
+            
+            // 添加用户消息到UI
+            addMessageToUI('user', message);
+            conversationHistory.push({ role: 'user', content: message });
+            
+            // 清空输入框
+            input.value = '';
+            autoResize(input);
+            
+            // 禁用输入和发送按钮
+            isProcessing = true;
+            input.disabled = true;
+            document.getElementById('send-button').disabled = true;
+            
+            // 显示正在输入指示器
+            showTypingIndicator();
+            
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        question: message,
+                        history: conversationHistory.slice(-10) // 发送最近10条历史
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // 添加AI回复到UI
+                    addMessageToUI('assistant', data.answer);
+                    conversationHistory.push({ role: 'assistant', content: data.answer });
+                    
+                    // 更新剩余次数
+                    remainingQuota = data.remaining_quota;
+                    updateQuotaDisplay();
+                    
+                    // 保存对话历史
+                    saveConversationHistory();
+                } else {
+                    // 显示错误消息
+                    addMessageToUI('assistant', `错误: ${data.error || '请求失败'}`);
+                }
+            } catch (error) {
+                console.error('发送消息失败:', error);
+                addMessageToUI('assistant', '网络错误，请检查连接后重试');
+            } finally {
+                // 移除正在输入指示器
+                hideTypingIndicator();
+                
+                // 恢复输入和发送按钮
+                isProcessing = false;
+                input.disabled = remainingQuota <= 0;
+                document.getElementById('send-button').disabled = remainingQuota <= 0;
+                input.focus();
+            }
+        }
+        
+        // 显示正在输入指示器
+        function showTypingIndicator() {
+            const container = document.getElementById('chat-messages');
+            
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message assistant';
+            typingDiv.id = 'typing-indicator';
+            typingDiv.innerHTML = `
+                <div class="avatar assistant">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <span>AI正在思考</span>
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            container.appendChild(typingDiv);
+            scrollToBottom();
+        }
+        
+        // 隐藏正在输入指示器
+        function hideTypingIndicator() {
+            const typingIndicator = document.getElementById('typing-indicator');
+            if (typingIndicator) {
+                typingIndicator.remove();
+            }
+        }
+        
+        // 插入提示文本
+        function insertHint(text) {
+            const input = document.getElementById('message-input');
+            input.value = text;
+            input.focus();
+            autoResize(input);
+        }
+        
+        // 自动调整文本框高度
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+        }
+        
+        // 处理键盘事件
+        function handleKeydown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+        
+        // 滚动到底部
+        function scrollToBottom() {
+            const container = document.getElementById('chat-messages');
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // HTML转义函数
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 清空对话历史
+        function clearConversation() {
+            if (confirm('确定要清空对话历史吗？')) {
+                conversationHistory = [];
+                localStorage.removeItem('ai_conversation_history');
+                renderConversation();
+            }
+        }
+        
+        // 添加快捷键：Ctrl+Shift+C 清空对话
+        document.addEventListener('keydown', function(event) {
+            if (event.ctrlKey && event.shiftKey && event.key === 'C') {
+                clearConversation();
+            }
+        });
+    </script>
+</body>
+</html>
